@@ -191,3 +191,25 @@ class TestClient(BaseClientTest):
             with self.assertRaises(ValueError):
                 client.run_command(bad_cmd)
 
+    def test_query_service_registry_handles_non_dict_response(self):
+        from dxlclient.message import Response
+
+        class FakeDxlClient(object):
+            def __init__(self, payload):
+                self._payload = payload
+
+            def sync_request(self, request, timeout=None):  # pylint: disable=unused-argument
+                resp = Response(request)
+                resp.payload = self._payload
+                return resp
+
+        for payload in (b"[]", b'{"services": null}', b'{"services": []}'):
+            result = EpoClient._query_service_registry(
+                FakeDxlClient(payload), 5, EpoClient.DXL_SERVICE_TYPE
+            )
+            self.assertEqual(list(result), [])
+        with self.assertRaises(ValueError):
+            EpoClient._query_service_registry(
+                FakeDxlClient(b"null"), 5, EpoClient.DXL_SERVICE_TYPE
+            )
+

@@ -427,7 +427,8 @@ class EpoClient(Client):
                 response_timeout,
                 {"serviceType": service_type}))
         res_dict = MessageUtils.json_to_dict(res)
-        return res_dict["services"].values() if "services" in res_dict else []
+        services = res_dict.get("services") if isinstance(res_dict, dict) else None
+        return services.values() if isinstance(services, dict) else []
 
     @staticmethod
     def _lookup_epo_commands_service_unique_ids(dxl_client, response_timeout):
